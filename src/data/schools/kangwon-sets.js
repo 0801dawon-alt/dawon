@@ -1,6 +1,9 @@
 // 강원대 면접 연습 세트. 기출 형식(제시문 2~4개 → 서면 답안 3문항 40분 → 그 답안을 바탕으로 대면 면접 10분)을 따르되
 // 주제와 내용은 기출과 겹치지 않게 새로 썼다. t는 생각서재 주제 id, fu는 대면 면접에서 묻는 추가질문(서면 답안을 전제로 한다).
-export default [
+import MORE from './kangwon-sets-b.js';
+export { KW_FRAME } from './kangwon-sets-b.js';
+
+const BASE = [
   {
     id: 'kw1', t: ['t93', 'w9'], lt: '사례·법조문·견해 분류형',
     title: '손을 뗀 운전자 — 자율주행 사고는 누구의 책임인가',
@@ -278,3 +281,5 @@ export default [
     ],
   },
 ];
+
+export default [...BASE, ...MORE];

@@ -242,11 +242,11 @@ export default function IndivRoom({ school, onBack }) {
     // 제시문 없이 면접실에서 질문을 받는 학교: 모범답안이 있는 단독 질문 두 개(서로 다른 주제).
     // 강원대: 기출 형식으로 새로 쓴 세트.
     if (cfg.source === 'kangwon') {
-      const K = (await import('../data/schools/kangwon-sets.js')).default;
+      const { default: K, KW_FRAME } = await import('../data/schools/kangwon-sets.js');
       const fresh = K.filter(p => !seen.includes(p.id));
       const p = pick(fresh.length ? fresh : K);
       write(seenKey, [...seen.filter(x => x !== p.id), p.id].slice(-400));
-      return { ...p, qi: 0 };
+      return { ...p, frame: p.pt ? KW_FRAME : '', qi: 0 };
     }
     if (cfg.source === 'q') {
       const pool = b.qs.filter(x => x.m && x.q && x.q.length <= 220);
@@ -540,7 +540,7 @@ export default function IndivRoom({ school, onBack }) {
             </>}
             {sheet === 'doc' && set && <Passage set={set} show={mode === 'wait' ? prepShow : [...new Set([...prepShow, ...mainIdx])]} />}
             {sheet === 'notes' && <div className="ir-doc">{Object.entries(notes).filter(([, v]) => v).map(([k, v]) => <div key={k} className="ir-ps"><b>{k < 0 ? '메모' : `${+k + 1}번 답안`}</b><p>{v}</p></div>)}</div>}
-            {sheet === 'model' && set && <div className="ir-doc">{set.qs.map((q, i) => (prepShow.includes(i) || mainIdx.includes(i)) && <div key={i} className="ir-ps"><b>{i + 1}번</b><small>{q}</small><p>{(set.ms || [])[i] || '모범답안이 없어요.'}</p></div>)}</div>}
+            {sheet === 'model' && set && <div className="ir-doc">{set.pt && <div className="ir-ps"><b>먼저 짚을 쟁점</b><p>{set.pt}</p></div>}{set.qs.map((q, i) => (prepShow.includes(i) || mainIdx.includes(i)) && <div key={i} className="ir-ps"><b>{i + 1}번</b><small>{q}</small><p>{(set.ms || [])[i] || '모범답안이 없어요.'}</p></div>)}{set.frame && <div className="ir-ps"><p>{set.frame}</p></div>}</div>}
           </div>
         </div>
       )}
