@@ -7,7 +7,7 @@ export function SchoolList({ onPick }) {
   return (
     <section className="section" style={{ borderTop: '1px solid var(--line)' }}>
       <Rail no="05" label="SCHOOLS" numColor="#c9c6bf" />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 30, minWidth: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 30, minWidth: 0 }} className="sch-gap">
         <div className="title-block">
           <span className="sch-badge">법학전문대학원(로스쿨) 입학 면접 · 대입 면접 아님</span>
           <h2 className="h2">로스쿨별 모의면접.</h2>

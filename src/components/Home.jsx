@@ -20,9 +20,17 @@ function HomeLight() {
 }
 
 // First screen: the title, a search box, the three steps, and the three rooms.
-export default function Home({ entries, today, onLibrary, onMock, onSchools, onToday, onSearch }) {
+// Timely topics for '오늘의 주제' (issues in the news this year); the first draw of the day is fixed by date.
+const TIMELY = ['s3', 't95', 's8', 's2', 't2', 's5', 's1', 's13', 't94', 's4', 't129', 's6'];
+
+export default function Home({ entries, onLibrary, onMock, onSchools, onSearch, onOpenTopic }) {
   const [counts, setCounts] = useState(null);
   const [q, setQ] = useState('');
+  const pool = TIMELY.map(id => entries.find(e => e.id === id)).filter(Boolean);
+  const d = new Date();
+  const [pick, setPick] = useState(() => (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % Math.max(1, pool.length));
+  const topic = pool[pick % Math.max(1, pool.length)];
+  const draw = () => setPick(i => (pool.length > 1 ? (i + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length : i));
   useEffect(() => {
     let on = true;
     loadBank().then(b => {
@@ -38,10 +46,10 @@ export default function Home({ entries, today, onLibrary, onMock, onSchools, onT
   const submit = e => { e.preventDefault(); onSearch(q.trim()); };
   const rooms = [
     { k: 'LIBRARY', name: '지식서가', lines: [`${fmt(entries.length)}개 주제`, '쟁점 · 배경 · 예상질문'], link: '서가 둘러보기', go: onLibrary },
-    { k: 'STUDY ROOM', name: '스터디룸', lines: [counts ? `예상질문 ${fmt(counts.q)} · 제시문 ${fmt(counts.p)}세트` : '예상질문 · 제시문', '타이머 · 녹음으로 실전처럼'], link: '연습 시작하기', go: () => onMock('questions') },
+    { k: 'STUDY LOUNGE', name: '스터디 라운지', lines: [counts ? `예상질문 ${fmt(counts.q)} · 제시문 ${fmt(counts.p)}세트` : '예상질문 · 제시문', '답변을 구조화하는 1인 면접 스터디'], link: '연습 시작하기', go: () => onMock('questions') },
     { k: 'INTERVIEW', name: '면접 시뮬레이션', lines: [`학교별 면접실 ${schools}곳`, '실제 면접 형식 그대로'], link: '면접실 입장하기', go: onSchools },
   ];
-  const steps = [['01', '읽기', onLibrary], ['02', '답하기 · 다듬기', () => onMock('questions')], ['03', '실전', onSchools]];
+  const steps = [['01', '배경지식 · 쟁점 파악', onLibrary], ['02', '입장 정리 · 답변하기', () => onMock('questions')], ['03', '모의면접', onSchools]];
   return (
     <section className="lg-home">
       <HomeLight />
@@ -81,10 +89,13 @@ export default function Home({ entries, today, onLibrary, onMock, onSchools, onT
         </div>
 
         <div className="lg-cta">
-          <button className="lg-primary" onClick={() => onMock('questions')}>지금 무료로 연습하기</button>
-          <button className="lg-secondary" onClick={onToday}>오늘의 질문 풀기</button>
+          <button className="lg-secondary" onClick={draw}>오늘의 주제 뽑기</button>
         </div>
-        {today && <p className="lg-today"><b>오늘의 질문</b> {today.q}</p>}
+        {topic && (
+          <button className="lg-today" onClick={() => onOpenTopic(topic.id)}>
+            <b>오늘의 주제</b> {topic.title} <span>· {topic.category}</span> <em>읽어 보기 →</em>
+          </button>
+        )}
       </div>
     </section>
   );

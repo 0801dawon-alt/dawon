@@ -504,16 +504,13 @@ export default function App() {
       <main className="main">
       <div hidden={!show('home')}>
         <Home
-          entries={entries} categories={categories} today={today}
+          entries={entries}
           onLibrary={() => nav('library')}
           onCategory={c => { setCatState(c); setPageState(0); nav('library'); }}
           onMock={tab => nav('mock', tab)}
           onSchools={() => nav('schools')}
           onSearch={v => { setSearchState(v); setCatState('전체'); setPageState(0); nav('library'); }}
-          onToday={() => {
-            const all = entries.flatMap(e => e.questions || []);
-            if (today) practice(today.q); else if (all.length) practice(all[Math.floor(Math.random() * all.length)]);
-          }}
+          onOpenTopic={openTopic}
         />
       </div>
       <div hidden={!show('library')}>

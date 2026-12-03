@@ -15,12 +15,12 @@ export function Logo({ size = 34 }) {
   );
 }
 
-export const NAV = [['home', '홈'], ['library', '지식서가'], ['mock', '스터디룸'], ['schools', '면접실']];
+export const NAV = [['home', '홈'], ['library', '지식서가'], ['mock', '스터디 라운지'], ['schools', '면접실']];
 export const MOCK_TABS = [['questions', '예상 질문'], ['passage', '제시문'], ['practice', '실전 연습'], ['records', '내 기록']];
 const STUDY = [['questions', '예상 질문 연습', '주제별 예상질문에 답하고 모범답안과 비교해요'], ['passage', '제시문 연습', '제시문 세트를 읽고 시간 안에 답해요'], ['practice', '실전 연습', '타이머와 녹음으로 시간 재고 말해 봐요']];
 const READY_SCHOOLS = SCHOOLS.flatMap(([, list]) => list).filter(([id]) => READY[id]);
 
-// The mock-interview pages, shown under '스터디룸' in the phone tab bar.
+// The mock-interview pages, shown under '스터디 라운지' in the phone tab bar.
 function MockMenu({ tab, onPick, className }) {
   return (
     <div className={className} role="menu">
@@ -45,7 +45,7 @@ function useOutsideClose(open, setOpen) {
 
 const Caret = () => <svg className="nav-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
 
-// Top menu: 지식서가 · 스터디룸 · 면접실, each opening a glass panel of its pages.
+// Top menu: 지식서가 · 스터디 라운지 · 면접실, each opening a glass panel of its pages.
 export function Header({ section, tab, onNav, onSettings, categories = [], onCategory }) {
   const [open, setOpen] = useState('');
   const ref = useOutsideClose(!!open, () => setOpen(''));
@@ -78,7 +78,7 @@ export function Header({ section, tab, onNav, onSettings, categories = [], onCat
       </div>
       <nav className="site-nav" ref={ref}>
         {item('library', '지식서가', section === 'library')}
-        {item('mock', '스터디룸', section === 'mock' && tab !== 'records')}
+        {item('mock', '스터디 라운지', section === 'mock' && tab !== 'records')}
         {item('schools', '면접실', section === 'schools')}
       </nav>
       <div className="header-right">
@@ -90,7 +90,7 @@ export function Header({ section, tab, onNav, onSettings, categories = [], onCat
   );
 }
 
-// Phones get the destinations as a tab bar at the bottom; '스터디룸' opens its pages.
+// Phones get the destinations as a tab bar at the bottom; '스터디 라운지' opens its pages.
 export function TabBar({ section, tab, onNav }) {
   const [open, setOpen] = useState(false);
   const ref = useOutsideClose(open, setOpen);
@@ -99,7 +99,7 @@ export function TabBar({ section, tab, onNav }) {
       {open && <MockMenu tab={section === 'mock' ? tab : ''} className="tab-menu" onPick={k => { setOpen(false); onNav('mock', k); }} />}
       <button className={section === 'home' ? 'on' : ''} onClick={() => { setOpen(false); onNav('home'); }}><b>⌂</b>홈</button>
       <button className={section === 'library' ? 'on' : ''} onClick={() => { setOpen(false); onNav('library'); }}><b>▤</b>지식서가</button>
-      <button className={section === 'mock' ? 'on' : ''} onClick={() => setOpen(o => !o)}><b>◎</b>스터디룸</button>
+      <button className={section === 'mock' ? 'on' : ''} onClick={() => setOpen(o => !o)}><b>◎</b>스터디 라운지</button>
       <button className={section === 'schools' ? 'on' : ''} onClick={() => { setOpen(false); onNav('schools'); }}><b>◇</b>면접실</button>
     </nav>
   );

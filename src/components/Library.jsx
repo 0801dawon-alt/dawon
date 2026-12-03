@@ -3,6 +3,9 @@ import { catColor } from '../lib/constants.js';
 import { pad } from '../lib/util.js';
 import { Rail } from './Chrome.jsx';
 
+// Topic counts read as "60+": rounded down to the ten, exact below ten.
+const plus = n => (n >= 10 ? Math.floor(n / 10) * 10 + '+' : String(n));
+
 // 8 per page fills every row at 4 or 2 columns (see .card-grid); phones show 4.
 const PHONE = '(max-width: 640px)';
 function usePerPage() {
@@ -44,6 +47,8 @@ const Library = forwardRef(function Library({ entries, categories, cat, setCat, 
   const go = p => setPage(Math.max(0, Math.min(pages - 1, p)), true);
   let a = Math.max(0, cur - 2); const b = Math.min(pages, a + 5); a = Math.max(0, b - 5);
   const nums = []; for (let p = a; p < b; p++) nums.push(p);
+  // With no category picked and nothing searched, the library opens on its categories first.
+  const overview = !q && shownCat === '전체';
 
   return (
     <section ref={ref} className="section">
@@ -60,15 +65,30 @@ const Library = forwardRef(function Library({ entries, categories, cat, setCat, 
           </div>
         </div>
         <div className="chip-row">
-          {['전체', ...categories].map(c => {
+          {['분야', ...categories].map(c0 => {
+            const c = c0 === '분야' ? '전체' : c0;
             const on = c === shownCat, colored = on && c !== '전체';
             return (
               <button key={c} className="chip" onClick={() => { if (q) setSearch(''); setCat(c); }}
-                style={on ? { background: colored ? catColor(c) : '#151515', color: colored ? '#fff' : '#f3f1e8' } : undefined}>{c}</button>
+                style={on ? { background: colored ? catColor(c) : '#151515', color: colored ? '#fff' : '#f3f1e8' } : undefined}>{c0 === '분야' ? '전체 분야' : c}</button>
             );
           })}
         </div>
-        <div className="card-grid">
+        {overview && (
+          <div className="cat-grid">
+            {categories.map(c => {
+              const n = entries.filter(e => e.category === c).length;
+              return (
+                <button key={c} className="cat-card" onClick={() => setCat(c)} style={{ '--cc': catColor(c) }}>
+                  <span className="cat-dot" aria-hidden="true" />
+                  <span className="cat-name">{c}</span>
+                  <span className="cat-count">{plus(n)}<small>주제</small></span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!overview && <div className="card-grid">
           {filtered.slice(start, start + PER_PAGE).map((e, i0) => (
             <article key={e.id} className="card" data-reveal="1" data-d={(i0 % 4) * 90} onClick={() => onOpen(e.id)}>
               <div className="card-top">
@@ -84,9 +104,9 @@ const Library = forwardRef(function Library({ entries, categories, cat, setCat, 
               </div>
             </article>
           ))}
-        </div>
-        {filtered.length === 0 && <div style={{ padding: '40px 0', fontSize: 14, color: 'var(--muted)' }}>조건에 맞는 항목이 없습니다.</div>}
-        {pages > 1 && (
+        </div>}
+        {!overview && filtered.length === 0 && <div style={{ padding: '40px 0', fontSize: 14, color: 'var(--muted)' }}>조건에 맞는 항목이 없습니다.</div>}
+        {!overview && pages > 1 && (
           <div className="pager">
             <span className="pager-info">{`${filtered.length}개 중 ${filtered.length ? start + 1 : 0}–${Math.min(filtered.length, start + PER_PAGE)}`}</span>
             <div className="pager-btns">
