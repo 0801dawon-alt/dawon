@@ -27,8 +27,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # onnxruntime-node (pulled in by @huggingface/transformers) tries to download a CUDA build the site never uses; skip it.
       - if: github.repository != '0801dawon-alt/dawon'
         run: npm ci
+        env:
+          npm_config_onnxruntime_node_install_cuda: skip
       - if: github.repository != '0801dawon-alt/dawon'
         run: npm run build
       - uses: actions/configure-pages@v5
