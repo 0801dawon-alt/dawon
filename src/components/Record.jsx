@@ -7,7 +7,7 @@ import { Rail } from './Chrome.jsx';
 import { bankModel } from '../lib/bank.js';
 import { ConfirmLink } from './Detail.jsx';
 
-const FALLBACK_FOLLOWUPS = [
+export const FALLBACK_FOLLOWUPS = [
   '방금 제시한 기준을 그대로 적용하면 반대 사례도 허용해야 하는데, 그 결론도 받아들일 수 있습니까?',
   '답변의 핵심 근거가 사실과 다르다는 반론이 나온다면, 어떤 자료로 다시 입증하겠습니까?',
   '반대 입장에서 가장 강한 논거 하나를 들고, 그에 대해 재반박해보시오.',
@@ -64,7 +64,7 @@ function historyNote(history) {
   return { text: `[이 지원자의 지난 기록] 최근 ${done.length}회 평균 ${avg}점. 반복된 약점: ${repeated.join(', ') || '없음'}\n${recent}`, repeated: Object.keys(count).filter(t => count[t] >= 2) };
 }
 
-async function evaluate(at, text, entry, history = []) {
+export async function evaluate(at, text, entry, history = []) {
   const hist = historyNote(history);
   const fl = countFillers(text), cpm = at.dur ? Math.round(text.replace(/\s/g, '').length / (at.dur / 60)) : 0;
   const limit = at.limit || 120, target = Math.round(limit / 60 * CHARS_PER_MIN);

@@ -20,6 +20,9 @@ import Timer, { MiniTimer } from './components/Timer.jsx';
 import { MyPage, Record } from './components/Record.jsx';
 import Settings from './components/Settings.jsx';
 import QuestionBook from './components/QuestionBook.jsx';
+import StudyRoom from './components/StudyRoom.jsx';
+import Progress from './components/Progress.jsx';
+import { logRead } from './lib/progress.js';
 
 const EMPTY_FORM = { title: '', category: '', summary: '', keywords: '', body: '' };
 const INTRO_MS = 3400;
@@ -124,7 +127,7 @@ export default function App() {
   // Pages: home, library, or a mock-interview tab; kept in the address as #/library, #/mock/practice …
   const MOCK = ['questions', 'passage', 'practice', 'records'];
   const readRoute = () => {
-    const m = location.hash.match(/^#\/(library|mock|schools)(?:\/(\w+))?/);
+    const m = location.hash.match(/^#\/(library|mock|schools|study|progress)(?:\/(\w+))?/);
     if (!m) return { section: 'home', tab: 'questions' };
     if (m[1] === 'schools') return { section: 'schools', tab: m[2] === 'cnu' || FORMATS[m[2]] ? m[2] : 'list' };
     return { section: m[1], tab: MOCK.includes(m[2]) ? m[2] : 'questions' };
@@ -152,7 +155,7 @@ export default function App() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const nav = (section, tab) => {
     const next = { section, tab: section === 'schools' ? (tab || 'list') : tab || (route.section === 'mock' ? route.tab : 'questions') };
-    const hash = section === 'home' ? '#/' : section === 'library' ? '#/library' : section === 'schools' ? (next.tab === 'list' ? '#/schools' : '#/schools/' + next.tab) : '#/mock/' + next.tab;
+    const hash = section === 'home' ? '#/' : section === 'library' ? '#/library' : section === 'study' ? '#/study' : section === 'progress' ? '#/progress' : section === 'schools' ? (next.tab === 'list' ? '#/schools' : '#/schools/' + next.tab) : '#/mock/' + next.tab;
     if (layers.current.length) { layers.current.forEach(n => raw[n](n === 'settings' ? false : null)); layers.current = []; }
     const push = () => { if (location.hash !== hash) { history.pushState(null, '', location.pathname + location.search + hash); depth.current += 1; } };
     if (skipPops.current > 0) afterPop.current.push(push); else push();
@@ -287,7 +290,7 @@ export default function App() {
     prev.forEach(a => { if (!kept.has(a.id)) r.remove(a.id); });
   }, []);
   const openTopic = id => {
-    setOpenId(id); track('topic', '주제 열람');
+    setOpenId(id); track('topic', '주제 열람'); logRead(id);
     if (viewedRef.current.includes(id)) return;
     const ids = [...viewedRef.current, id]; viewedRef.current = ids; setViewed(ids);
     if (remote.current) remote.current.putViewed(ids); else saveJSON(VIEWED_KEY, ids);
@@ -380,6 +383,12 @@ export default function App() {
 
   const finishTimer = s => ({ ...s, phase: 'done', running: false, endsAt: 0, leftMs: 0, overtime: false, over: s.overtime ? Math.floor((Date.now() - s.endsAt) / 1000) : 0 });
   const idleTimer = s => ({ ...s, phase: 'idle', running: false, remain: s.prep || s.ans, endsAt: 0, leftMs: 0, overtime: false, over: 0 });
+  // 스터디 라운지 연습 화면: a question carried over from the library or the question lists.
+  const [studyQ, setStudyQ] = useState(() => loadJSON('lawgic:study-q', null));
+  const study = (q, ctx) => {
+    const v = { q: fixQuestion(q), ctx: ctx || '' }; setStudyQ(v); saveJSON('lawgic:study-q', v);
+    setOpenId(null); nav('study');
+  };
   const practice = (q, ctx) => {
     setTQuestion(fixQuestion(q)); setTContext(ctx || ''); setOpenId(null);
     setTimer(idleTimer);
@@ -522,6 +531,15 @@ export default function App() {
         onOpen={openTopic} viewed={viewed} onNew={() => setForm(EMPTY_FORM)}
       />
       </div>
+      <div hidden={!show('study')}>
+        <StudyRoom active={route.section === 'study'} question={studyQ && studyQ.q} context={studyQ && studyQ.ctx}
+          entry={studyQ ? entries.find(e => (e.questions || []).includes(studyQ.q)) : null}
+          attempts={attempts} saveAttempts={saveAttempts} flash={flash}
+          onBack={() => (depth.current > 0 ? history.back() : nav('mock', 'questions'))} onRecords={() => nav('progress')} />
+      </div>
+      <div hidden={!show('progress')}>
+        {route.section === 'progress' && <Progress attempts={attempts} viewed={viewed} onRecords={() => nav('mock', 'records')} onLibrary={() => nav('library')} onStudy={() => nav('mock', 'questions')} />}
+      </div>
       <div hidden={!show('schools')}>
         {route.section === 'schools' && route.tab === 'list' && <SchoolList onPick={id => nav('schools', id)} />}
         {route.section === 'schools' && route.tab === 'cnu' && <CnuRoom onBack={() => nav('schools')} />}
@@ -529,10 +547,10 @@ export default function App() {
       </div>
       <div hidden={!show('mock')} className="mock-stack">
       <div {...panel('questions')}>
-      <Questions ref={refs.q} entries={entries} topicId={validId(qTopic)} setTopicId={setQTopic} qList={qList} setQList={setQList} myQuestions={myQuestions} saveMyQuestions={saveMyQuestions} onPractice={practice} onFallback={onFallback} />
+      <Questions ref={refs.q} entries={entries} topicId={validId(qTopic)} setTopicId={setQTopic} qList={qList} setQList={setQList} myQuestions={myQuestions} saveMyQuestions={saveMyQuestions} onPractice={study} onFallback={onFallback} />
       </div>
       <div {...panel('passage')}>
-      <Passage ref={refs.p} entries={entries} topicId={validId(pTopic)} setTopicId={setPTopic} onPractice={practice} onFallback={onFallback} flash={flash} />
+      <Passage ref={refs.p} entries={entries} topicId={validId(pTopic)} setTopicId={setPTopic} onPractice={study} onFallback={onFallback} flash={flash} />
       </div>
       <div {...panel('practice')}>
       <Timer
@@ -560,7 +578,7 @@ export default function App() {
       </div>
       <div {...panel('records')}>
       <MyPage ref={refs.m} attempts={attempts} saveAttempts={saveAttempts} analysis={analysis} setAnalysis={setAnalysis} savedToClaude={recordsRemote} onOpenBook={() => setBookOpen(true)} myQuestions={myQuestions} onImport={importSync}
-        bookCount={new Set([...myQuestions.map(x => x.q.trim()), ...attempts.filter(a => a.q && a.q !== '(질문 없음)').map(a => a.q.trim())]).size} onPractice={practice} flash={flash} />
+        bookCount={new Set([...myQuestions.map(x => x.q.trim()), ...attempts.filter(a => a.q && a.q !== '(질문 없음)').map(a => a.q.trim())]).size} onPractice={study} flash={flash} />
       </div>
       <nav className="step-dots" aria-label="모의면접 단계">
         {STEPS.map(([k, l], i) => (
@@ -587,7 +605,7 @@ export default function App() {
           }}
           onEdit={() => setForm({ id: od.id, title: od.title, category: od.category, summary: od.summary || '', keywords: (od.keywords || []).join(', '), body: od.body || '' })}
           onDelete={() => { save(prev => prev.filter(e => e.id !== od.id)); setOpenId(null); flash('삭제했습니다'); }}
-          onPractice={practice}
+          onPractice={study}
           onMyView={v => onMyView(od.id, v)}
           onScraps={items => onScrapsChange(od.id, items)}
           onSaveModel={(q, t) => updateEntry(od.id, { models: { ...(odBase.models || {}), [q]: t } })}
@@ -597,7 +615,7 @@ export default function App() {
       )}
       {form && <EntryForm form={form} setForm={setForm} uploading={uploading} onClose={() => setForm(null)} onSave={saveForm} onFiles={handleFiles} />}
       {settingsOpen && <Settings recordsText={deviceRecordsText} onClose={() => setSettingsOpen(false)} onSaved={msg => { setAiOn(hasApiKey()); setSettingsOpen(false); flash(msg); }} />}
-      {bookOpen && <QuestionBook myQuestions={myQuestions} attempts={attempts} onClose={() => setBookOpen(false)} onPractice={(q, c) => { setBookOpen(false); practice(q, c); }} />}
+      {bookOpen && <QuestionBook myQuestions={myQuestions} attempts={attempts} onClose={() => setBookOpen(false)} onPractice={(q, c) => { setBookOpen(false); study(q, c); }} />}
       <Toast text={toast} />
       {intro && <Intro onSkip={() => setIntro(false)} />}
     </div>

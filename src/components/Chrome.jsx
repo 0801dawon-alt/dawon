@@ -83,7 +83,7 @@ export function Header({ section, tab, onNav, onSettings, categories = [], onCat
       </nav>
       <div className="header-right">
         {inArtifact() && <a className="nav-chat" href={CHAT_URL} target="_blank" rel="noopener noreferrer">Chat ↗</a>}
-        <button className={'header-link' + (section === 'mock' && tab === 'records' ? ' on' : '')} onClick={() => onNav('mock', 'records')}>내 기록</button>
+        <button className={'header-link' + (section === 'progress' || (section === 'mock' && tab === 'records') ? ' on' : '')} onClick={() => onNav('progress')}>내 기록</button>
         <button className="header-settings" onClick={onSettings}>설정</button>
       </div>
     </header>
