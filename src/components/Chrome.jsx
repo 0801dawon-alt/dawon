@@ -2,25 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { CHAT_URL } from '../lib/constants.js';
 import { inArtifact } from '../lib/ai.js';
 
-// Logo (the original mark): line square (knowledge) overlapping a burgundy circle (thought); the overlap is olive.
-const LOGO_OLIVE = '#5d6b3a', LOGO_BURGUNDY = '#7F4C4C';
+import { SCHOOLS, READY } from '../data/schools/list.js';
+
+// Logo: three upright bars, light to dark — read, practise, interview.
+const BARS = ['#F2E2C4', '#C9B08A', '#8E7556'];
 export function Logo({ size = 34 }) {
-  const k = size / 38;
+  const h = size * 0.53, w = size * 0.29, gap = size * 0.06;
   return (
-    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }} aria-hidden="true">
-      <div style={{ position: 'absolute', right: 0, bottom: 0, width: 24 * k, height: 24 * k, borderRadius: '50%', background: LOGO_BURGUNDY }} />
-      <div style={{ position: 'absolute', left: 0, top: 0, width: 26 * k, height: 26 * k, overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', left: 14 * k, top: 14 * k, width: 24 * k, height: 24 * k, borderRadius: '50%', background: LOGO_OLIVE }} />
-      </div>
-      <div style={{ position: 'absolute', left: 0, top: 0, width: 26 * k, height: 26 * k, border: '1.5px solid #231719' }} />
-    </div>
+    <span style={{ display: 'inline-flex', gap, flexShrink: 0 }} aria-hidden="true">
+      {BARS.map(c => <span key={c} style={{ width: w, height: h, borderRadius: w * 0.25, background: c }} />)}
+    </span>
   );
 }
 
-export const NAV = [['home', '홈'], ['library', '지식서가'], ['mock', '모의면접'], ['schools', '로스쿨별 면접']];
+export const NAV = [['home', '홈'], ['library', '지식서가'], ['mock', '스터디룸'], ['schools', '면접실']];
 export const MOCK_TABS = [['questions', '예상 질문'], ['passage', '제시문'], ['practice', '실전 연습'], ['records', '내 기록']];
+const STUDY = [['questions', '예상 질문 연습', '주제별 예상질문에 답하고 모범답안과 비교해요'], ['passage', '제시문 연습', '제시문 세트를 읽고 시간 안에 답해요'], ['practice', '실전 연습', '타이머와 녹음으로 시간 재고 말해 봐요']];
+const READY_SCHOOLS = SCHOOLS.flatMap(([, list]) => list).filter(([id]) => READY[id]);
 
-// The mock-interview pages, shown under '모의면접' when it is pressed.
+// The mock-interview pages, shown under '스터디룸' in the phone tab bar.
 function MockMenu({ tab, onPick, className }) {
   return (
     <div className={className} role="menu">
@@ -43,34 +43,54 @@ function useOutsideClose(open, setOpen) {
   return ref;
 }
 
-export function Header({ section, tab, onNav, onSettings }) {
-  const [open, setOpen] = useState(false);
-  const ref = useOutsideClose(open, setOpen);
-  const cur = (MOCK_TABS.find(([k]) => k === tab) || MOCK_TABS[0])[1];
+const Caret = () => <svg className="nav-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
+
+// Top menu: 지식서가 · 스터디룸 · 면접실, each opening a glass panel of its pages.
+export function Header({ section, tab, onNav, onSettings, categories = [], onCategory }) {
+  const [open, setOpen] = useState('');
+  const ref = useOutsideClose(!!open, () => setOpen(''));
+  const go = (k, t) => { setOpen(''); onNav(k, t); };
+  const item = (key, label, cur) => (
+    <span className={'nav-item' + (cur ? ' on' : '') + (open === key ? ' open' : '')}>
+      <button className="nav-btn" aria-haspopup="menu" aria-expanded={open === key} onClick={() => setOpen(o => (o === key ? '' : key))}>{label}<Caret /></button>
+      {open === key && (
+        <div className="nav-panel" role="menu">
+          {key === 'library' && <>
+            <button role="menuitem" className="nav-row" onClick={() => go('library')}><b>전체 주제</b><small>쟁점과 배경, 예상질문과 모범답안</small></button>
+            <div className="nav-cats">{categories.map(c => <button key={c} role="menuitem" onClick={() => { setOpen(''); onCategory ? onCategory(c) : onNav('library'); }}>{c}</button>)}</div>
+          </>}
+          {key === 'mock' && STUDY.map(([k, l, d]) => (
+            <button key={k} role="menuitem" className={'nav-row' + (section === 'mock' && tab === k ? ' on' : '')} onClick={() => go('mock', k)}><b>{l}</b><small>{d}</small></button>
+          ))}
+          {key === 'schools' && <>
+            <button role="menuitem" className="nav-row" onClick={() => go('schools')}><b>로스쿨별 모의면접</b><small>전국 25개 로스쿨 중 {READY_SCHOOLS.length}곳 열림</small></button>
+            <div className="nav-cats">{READY_SCHOOLS.map(([id, name]) => <button key={id} role="menuitem" onClick={() => go('schools', id)}>{name}</button>)}</div>
+          </>}
+        </div>
+      )}
+    </span>
+  );
   return (
     <header className="site-header">
-      <div className="brand" role="button" tabIndex={0} onClick={() => onNav('home')}>
+      <div className="brand" role="button" tabIndex={0} onClick={() => onNav('home')} onKeyDown={e => e.key === 'Enter' && onNav('home')}>
         <Logo />
-        <div className="brand-name">생각서재<small>Thought Library</small></div>
+        <div className="brand-name">면접의 로직</div>
       </div>
-      <nav className="site-nav">
-        <span className={section === 'home' ? 'on' : ''} onClick={() => onNav('home')}>홈</span>
-        <span className={section === 'library' ? 'on' : ''} onClick={() => onNav('library')}>지식서가</span>
-        <span ref={ref} className={'nav-mock' + (section === 'mock' ? ' on' : '')} onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}>
-          모의면접{section === 'mock' && <small>· {cur}</small>}<i className="nav-caret">▾</i>
-          {open && <MockMenu tab={section === 'mock' ? tab : ''} className="nav-menu" onPick={k => { setOpen(false); onNav('mock', k); }} />}
-        </span>
-        <span className={section === 'schools' ? 'on' : ''} onClick={() => onNav('schools')}>로스쿨별 면접</span>
+      <nav className="site-nav" ref={ref}>
+        {item('library', '지식서가', section === 'library')}
+        {item('mock', '스터디룸', section === 'mock' && tab !== 'records')}
+        {item('schools', '면접실', section === 'schools')}
       </nav>
       <div className="header-right">
         {inArtifact() && <a className="nav-chat" href={CHAT_URL} target="_blank" rel="noopener noreferrer">Chat ↗</a>}
+        <button className={'header-link' + (section === 'mock' && tab === 'records' ? ' on' : '')} onClick={() => onNav('mock', 'records')}>내 기록</button>
         <button className="header-settings" onClick={onSettings}>설정</button>
       </div>
     </header>
   );
 }
 
-// Phones get the three destinations as a tab bar at the bottom; '모의면접' opens its four pages.
+// Phones get the destinations as a tab bar at the bottom; '스터디룸' opens its pages.
 export function TabBar({ section, tab, onNav }) {
   const [open, setOpen] = useState(false);
   const ref = useOutsideClose(open, setOpen);
@@ -79,24 +99,22 @@ export function TabBar({ section, tab, onNav }) {
       {open && <MockMenu tab={section === 'mock' ? tab : ''} className="tab-menu" onPick={k => { setOpen(false); onNav('mock', k); }} />}
       <button className={section === 'home' ? 'on' : ''} onClick={() => { setOpen(false); onNav('home'); }}><b>⌂</b>홈</button>
       <button className={section === 'library' ? 'on' : ''} onClick={() => { setOpen(false); onNav('library'); }}><b>▤</b>지식서가</button>
-      <button className={section === 'mock' ? 'on' : ''} onClick={() => setOpen(o => !o)}><b>◎</b>모의면접</button>
-      <button className={section === 'schools' ? 'on' : ''} onClick={() => { setOpen(false); onNav('schools'); }}><b>◇</b>로스쿨별</button>
+      <button className={section === 'mock' ? 'on' : ''} onClick={() => setOpen(o => !o)}><b>◎</b>스터디룸</button>
+      <button className={section === 'schools' ? 'on' : ''} onClick={() => { setOpen(false); onNav('schools'); }}><b>◇</b>면접실</button>
     </nav>
   );
 }
 
 export function Intro({ onSkip }) {
-  const pop = (style, delay) => <div className="intro-pop" style={{ ...style, animationDelay: delay + 's' }} />;
+  const pop = (c, delay) => <div key={c} className="intro-pop" style={{ width: 18, height: 30, borderRadius: 4, background: c, animationDelay: delay + 's' }} />;
   return (
     <div className="intro" onClick={onSkip}>
-      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end' }}>
-        {pop({ width: 31, height: 31, border: '1.5px solid #231719' }, 0.1)}
-        {pop({ width: 34, height: 34, borderRadius: '17px 17px 0 0', background: LOGO_OLIVE }, 0.25)}
-        {pop({ width: 34, height: 34, marginLeft: -2, borderRadius: '50%', background: LOGO_BURGUNDY }, 0.4)}
+      <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+        {BARS.map((c, i) => pop(c, 0.1 + i * 0.15))}
       </div>
-      <div style={{ fontFamily: 'var(--serif)', fontWeight: 700, fontSize: 'clamp(28px,3.8vw,46px)', letterSpacing: '0.12em', color: 'var(--ink)', opacity: 0, animation: 'tlUp 1s cubic-bezier(.2,.7,.2,1) .7s forwards' }}>생각서재</div>
-      <div style={{ width: 64, height: 2, background: 'var(--wine)', transformOrigin: 'left', transform: 'scaleX(0)', animation: 'tlLine .8s ease 1.1s forwards' }} />
-      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.3em', color: 'var(--brown)', opacity: 0, animation: 'tlUp .9s ease 1.2s forwards' }}>THOUGHT LIBRARY</div>
+      <div style={{ fontFamily: 'var(--serif)', fontWeight: 700, fontSize: 'clamp(28px,3.8vw,46px)', letterSpacing: '0.06em', color: '#F6EEE2', opacity: 0, animation: 'tlUp 1s cubic-bezier(.2,.7,.2,1) .7s forwards' }}>면접의 로직</div>
+      <div style={{ width: 64, height: 2, background: '#E2CBA2', transformOrigin: 'left', transform: 'scaleX(0)', animation: 'tlLine .8s ease 1.1s forwards' }} />
+      <div style={{ fontSize: 13, letterSpacing: '0.2em', color: '#CDBFAE', opacity: 0, animation: 'tlUp .9s ease 1.2s forwards' }}>모든 답변에는 설계도가 있다</div>
     </div>
   );
 }
@@ -131,7 +149,7 @@ export function Footer({ onSettings, aiOn }) {
   const install = async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; setCanInstall(false); };
   return (
     <footer className="site-footer">
-      <span>© 생각서재 · Thought Library</span>
+      <span>© 면접의 로직 · LAWGIC</span>
       <span>
         {canInstall && <><span className="link" onClick={install}>앱으로 설치 (바탕화면·홈 화면)</span> · </>}
         {inArtifact()

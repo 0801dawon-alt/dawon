@@ -498,8 +498,9 @@ export default function App() {
   const STEPS = [['questions', '예상 질문'], ['passage', '제시문'], ['practice', '타이머'], ['answer', '답변 기록'], ['records', '내 기록']];
   const panel = key => ({ ref: panelRefs[key], 'data-panel': key, className: 'mock-panel' + (activePanel === key ? ' active' : '') });
   return (
-    <div className="page routed">
-      <Header section={route.section} tab={route.tab} onNav={(k, t) => nav(k, t)} onSettings={() => setSettingsOpen(true)} />
+    <div className={'page routed' + (route.section === 'home' ? ' is-home' : '')}>
+      <Header section={route.section} tab={route.tab} onNav={(k, t) => nav(k, t)} onSettings={() => setSettingsOpen(true)}
+        categories={categories} onCategory={c => { setCatState(c); setPageState(0); nav('library'); }} />
       <main className="main">
       <div hidden={!show('home')}>
         <Home
@@ -507,6 +508,8 @@ export default function App() {
           onLibrary={() => nav('library')}
           onCategory={c => { setCatState(c); setPageState(0); nav('library'); }}
           onMock={tab => nav('mock', tab)}
+          onSchools={() => nav('schools')}
+          onSearch={v => { setSearchState(v); setCatState('전체'); setPageState(0); nav('library'); }}
           onToday={() => {
             const all = entries.flatMap(e => e.questions || []);
             if (today) practice(today.q); else if (all.length) practice(all[Math.floor(Math.random() * all.length)]);

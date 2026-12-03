@@ -1,61 +1,91 @@
 import { useEffect, useState } from 'react';
 import { loadBank } from '../lib/bank.js';
+import { READY } from '../data/schools/list.js';
 
-// First screen: two doors (read in the library, speak in the mock interview) and today's question.
-export default function Home({ entries, categories, today, onLibrary, onCategory, onMock, onToday }) {
+// Background: a dark field with two lit shapes meeting along an S-curve; the light sits in the far corners.
+function HomeLight() {
+  return (
+    <svg className="lg-light" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <filter id="lgB1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="48" /></filter>
+        <filter id="lgB2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9" /></filter>
+        <linearGradient id="lgW1" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#2A241F" /><stop offset="0.5" stopColor="#4A4036" /><stop offset="0.8" stopColor="#7A6B5A" /><stop offset="1" stopColor="#B8A88F" /></linearGradient>
+        <linearGradient id="lgW2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1E1A17" /><stop offset="0.5" stopColor="#433A31" /><stop offset="0.8" stopColor="#706252" /><stop offset="1" stopColor="#AA9A80" /></linearGradient>
+      </defs>
+      <path d="M-40 -40 H820 C 760 210 650 320 520 360 C 380 400 160 400 -40 470 Z" fill="url(#lgW1)" filter="url(#lgB1)" opacity="0.85" />
+      <path d="M1240 800 H300 C 400 560 560 450 700 410 C 860 365 1040 330 1240 250 Z" fill="url(#lgW2)" filter="url(#lgB1)" opacity="0.8" />
+      <path d="M150 395 C 330 385 430 380 540 358 C 640 338 700 300 820 300" fill="none" stroke="#F2DDB6" strokeWidth="3" filter="url(#lgB2)" opacity="0.3" />
+    </svg>
+  );
+}
+
+// First screen: the title, a search box, the three steps, and the three rooms.
+export default function Home({ entries, today, onLibrary, onMock, onSchools, onToday, onSearch }) {
   const [counts, setCounts] = useState(null);
+  const [q, setQ] = useState('');
   useEffect(() => {
     let on = true;
     loadBank().then(b => {
       if (!on) return;
-      const qs = new Set(entries.flatMap(e => e.questions || []).map(q => q.replace(/\s+/g, '')));
+      const qs = new Set(entries.flatMap(e => e.questions || []).map(x => x.replace(/\s+/g, '')));
       b.qs.forEach(x => qs.add(x.q.replace(/\s+/g, '')));
       setCounts({ q: qs.size, p: b.ps.length });
     }, () => {});
     return () => { on = false; };
   }, [entries]);
   const fmt = n => n.toLocaleString('ko-KR');
+  const schools = Object.keys(READY).length;
+  const submit = e => { e.preventDefault(); onSearch(q.trim()); };
+  const rooms = [
+    { k: 'LIBRARY', name: '지식서가', lines: [`${fmt(entries.length)}개 주제`, '쟁점 · 배경 · 예상질문'], link: '서가 둘러보기', go: onLibrary },
+    { k: 'STUDY ROOM', name: '스터디룸', lines: [counts ? `예상질문 ${fmt(counts.q)} · 제시문 ${fmt(counts.p)}세트` : '예상질문 · 제시문', '타이머 · 녹음으로 실전처럼'], link: '연습 시작하기', go: () => onMock('questions') },
+    { k: 'INTERVIEW', name: '면접 시뮬레이션', lines: [`학교별 면접실 ${schools}곳`, '실제 면접 형식 그대로'], link: '면접실 입장하기', go: onSchools },
+  ];
+  const steps = [['01', '읽기', onLibrary], ['02', '답하기 · 다듬기', () => onMock('questions')], ['03', '실전', onSchools]];
   return (
-    <section className="home">
-      <div className="home-eyebrow">INTERVIEW PREP · 면접 준비</div>
-      <p className="home-lede" style={{ marginTop: 10 }}>읽으며 생각을 쌓고, 말하며 다듬으세요.</p>
-      <div className="doors">
-        <div className="door door-read" role="button" tabIndex={0} onClick={onLibrary} onKeyDown={e => e.key === 'Enter' && onLibrary()}>
-          <div className="door-k">01 · READ</div>
-          <h2>지식서가</h2>
-          <p>시사·가치 주제마다 배경과 쟁점, 찬반 논거, 관련 기사와 판례를 정리해 두었어요.</p>
-          <div className="door-chips">
-            {categories.slice(0, 9).map(c => (
-              <span key={c} className="door-chip" onClick={ev => { ev.stopPropagation(); onCategory(c); }}>{c}</span>
+    <section className="lg-home">
+      <HomeLight />
+      <div className="lg-grain" aria-hidden="true" />
+      <div className="lg-inner">
+        <div className="lg-title">
+          <span className="lg-kicker">로스쿨 면접 시뮬레이션</span>
+          <h1>면접의 로직</h1>
+          <p>모든 답변에는 설계도가 있다</p>
+        </div>
+
+        <form className="lg-search lg-glass" onSubmit={submit} role="search">
+          <label className="lg-field">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="오늘은 무엇을 연습할까요? 주제·키워드 검색" aria-label="주제·키워드 검색" />
+            <button type="submit" className="lg-go">검색</button>
+          </label>
+        </form>
+
+        <div className="lg-steps lg-glass">
+          <div className="lg-track">
+            {steps.map(([n, l, go], i) => (
+              <button key={n} className={'lg-pill p' + i} onClick={go}><span>{n}</span>{l}</button>
             ))}
           </div>
-          <div className="door-foot">
-            <span className="door-num">{fmt(entries.length)}개 주제</span>
-            <span className="door-btn line">둘러보기 →</span>
-          </div>
         </div>
-        <div className="door door-speak" role="button" tabIndex={0} onClick={() => onMock('questions')} onKeyDown={e => e.key === 'Enter' && onMock('questions')}>
-          <div className="door-k">02 · SPEAK</div>
-          <h2>모의면접</h2>
-          <p>질문과 제시문을 고르고, 타이머에 맞춰 답하면 바로 채점해요. 기록이 쌓일수록 피드백이 정확해져요.</p>
-          <div className="door-chips">
-            {[['questions', '예상 질문'], ['passage', '제시문'], ['practice', '실전 연습'], ['records', '내 기록']].map(([k, l]) => (
-              <span key={k} className="door-chip" onClick={ev => { ev.stopPropagation(); onMock(k); }}>{l}</span>
-            ))}
-          </div>
-          <div className="door-foot">
-            <span className="door-num">{counts ? `질문 ${fmt(counts.q)} · 제시문 ${fmt(counts.p)}세트` : '질문 · 제시문 · 실전 연습'}</span>
-            <span className="door-btn light">시작하기 →</span>
-          </div>
+
+        <div className="lg-rooms">
+          {rooms.map((r, i) => (
+            <button key={r.k} className={'lg-room lg-glass r' + i} onClick={r.go}>
+              <span className="lg-room-k">{r.k}</span>
+              <span className="lg-room-name">{r.name}</span>
+              <span className="lg-room-lines">{r.lines.map(l => <span key={l}>{l}</span>)}</span>
+              <span className="lg-room-link">{r.link} →</span>
+            </button>
+          ))}
         </div>
+
+        <div className="lg-cta">
+          <button className="lg-primary" onClick={() => onMock('questions')}>지금 무료로 연습하기</button>
+          <button className="lg-secondary" onClick={onToday}>오늘의 질문 풀기</button>
+        </div>
+        {today && <p className="lg-today"><b>오늘의 질문</b> {today.q}</p>}
       </div>
-      {today && (
-        <div className="today-bar">
-          <span className="today-k">TODAY</span>
-          <span className="today-q">{today.q}</span>
-          <button className="today-go" onClick={onToday}>오늘의 질문 답하기 →</button>
-        </div>
-      )}
     </section>
   );
 }
