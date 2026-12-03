@@ -22,6 +22,7 @@ import Settings from './components/Settings.jsx';
 import QuestionBook from './components/QuestionBook.jsx';
 import StudyRoom from './components/StudyRoom.jsx';
 import Progress from './components/Progress.jsx';
+import Community, { BOARDS } from './components/Community.jsx';
 import { logRead } from './lib/progress.js';
 
 const EMPTY_FORM = { title: '', category: '', summary: '', keywords: '', body: '' };
@@ -127,8 +128,9 @@ export default function App() {
   // Pages: home, library, or a mock-interview tab; kept in the address as #/library, #/mock/practice …
   const MOCK = ['questions', 'passage', 'practice', 'records'];
   const readRoute = () => {
-    const m = location.hash.match(/^#\/(library|mock|schools|study|progress)(?:\/(\w+))?/);
+    const m = location.hash.match(/^#\/(library|mock|schools|study|progress|community)(?:\/(\w+))?/);
     if (!m) return { section: 'home', tab: 'questions' };
+    if (m[1] === 'community') return { section: 'community', tab: BOARDS.some(b => b[0] === m[2]) || m[2] === 'guide' ? m[2] : 'home' };
     if (m[1] === 'schools') return { section: 'schools', tab: m[2] === 'cnu' || FORMATS[m[2]] ? m[2] : 'list' };
     return { section: m[1], tab: MOCK.includes(m[2]) ? m[2] : 'questions' };
   };
@@ -154,8 +156,8 @@ export default function App() {
     return () => { window.removeEventListener('popstate', pop); window.removeEventListener('hashchange', on); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const nav = (section, tab) => {
-    const next = { section, tab: section === 'schools' ? (tab || 'list') : tab || (route.section === 'mock' ? route.tab : 'questions') };
-    const hash = section === 'home' ? '#/' : section === 'library' ? '#/library' : section === 'study' ? '#/study' : section === 'progress' ? '#/progress' : section === 'schools' ? (next.tab === 'list' ? '#/schools' : '#/schools/' + next.tab) : '#/mock/' + next.tab;
+    const next = { section, tab: section === 'community' ? (tab || 'home') : section === 'schools' ? (tab || 'list') : tab || (route.section === 'mock' ? route.tab : 'questions') };
+    const hash = section === 'home' ? '#/' : section === 'library' ? '#/library' : section === 'study' ? '#/study' : section === 'progress' ? '#/progress' : section === 'community' ? (next.tab === 'home' ? '#/community' : '#/community/' + next.tab) : section === 'schools' ? (next.tab === 'list' ? '#/schools' : '#/schools/' + next.tab) : '#/mock/' + next.tab;
     if (layers.current.length) { layers.current.forEach(n => raw[n](n === 'settings' ? false : null)); layers.current = []; }
     const push = () => { if (location.hash !== hash) { history.pushState(null, '', location.pathname + location.search + hash); depth.current += 1; } };
     if (skipPops.current > 0) afterPop.current.push(push); else push();
@@ -507,7 +509,7 @@ export default function App() {
   const STEPS = [['questions', '예상 질문'], ['passage', '제시문'], ['practice', '타이머'], ['answer', '답변 기록'], ['records', '내 기록']];
   const panel = key => ({ ref: panelRefs[key], 'data-panel': key, className: 'mock-panel' + (activePanel === key ? ' active' : '') });
   return (
-    <div className={'page routed' + (route.section === 'home' ? ' is-home' : '')}>
+    <div className={'page routed sec-' + route.section + (route.section === 'home' ? ' is-home' : route.section === 'schools' ? ' th-dark' : ' th-light')}>
       <Header section={route.section} tab={route.tab} onNav={(k, t) => nav(k, t)} onSettings={() => setSettingsOpen(true)}
         categories={categories} onCategory={c => { setCatState(c); setPageState(0); nav('library'); }} />
       <main className="main">
@@ -539,6 +541,9 @@ export default function App() {
       </div>
       <div hidden={!show('progress')}>
         {route.section === 'progress' && <Progress attempts={attempts} viewed={viewed} onRecords={() => nav('mock', 'records')} onLibrary={() => nav('library')} onStudy={() => nav('mock', 'questions')} />}
+      </div>
+      <div hidden={!show('community')}>
+        {route.section === 'community' && <Community board={route.tab} onBoard={b => nav('community', b)} />}
       </div>
       <div hidden={!show('schools')}>
         {route.section === 'schools' && route.tab === 'list' && <SchoolList onPick={id => nav('schools', id)} />}

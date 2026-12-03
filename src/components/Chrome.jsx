@@ -3,6 +3,7 @@ import { CHAT_URL } from '../lib/constants.js';
 import { inArtifact } from '../lib/ai.js';
 
 import { SCHOOLS, READY } from '../data/schools/list.js';
+import { BOARDS } from './Community.jsx';
 
 // Logo: three upright bars, light to dark — read, practise, interview.
 const BARS = ['#F2E2C4', '#C9B08A', '#8E7556'];
@@ -62,6 +63,10 @@ export function Header({ section, tab, onNav, onSettings, categories = [], onCat
           {key === 'mock' && STUDY.map(([k, l, d]) => (
             <button key={k} role="menuitem" className={'nav-row' + (section === 'mock' && tab === k ? ' on' : '')} onClick={() => go('mock', k)}><b>{l}</b><small>{d}</small></button>
           ))}
+          {key === 'community' && <>
+            {BOARDS.map(([k, l, d]) => <button key={k} role="menuitem" className={'nav-row' + (section === 'community' && tab === k ? ' on' : '')} onClick={() => go('community', k)}><b>{l}</b><small>{d}</small></button>)}
+            <button role="menuitem" className="nav-row" onClick={() => go('community', 'guide')}><b>이용 안내 · 포인트</b><small>등급별로 열리는 기능과 포인트 쓰는 법</small></button>
+          </>}
           {key === 'schools' && <>
             <button role="menuitem" className="nav-row" onClick={() => go('schools')}><b>로스쿨별 모의면접</b><small>전국 25개 로스쿨 중 {READY_SCHOOLS.length}곳 열림</small></button>
             <div className="nav-cats">{READY_SCHOOLS.map(([id, name]) => <button key={id} role="menuitem" onClick={() => go('schools', id)}>{name}</button>)}</div>
@@ -80,6 +85,7 @@ export function Header({ section, tab, onNav, onSettings, categories = [], onCat
         {item('library', '지식서가', section === 'library')}
         {item('mock', '스터디 라운지', section === 'mock' && tab !== 'records')}
         {item('schools', '면접실', section === 'schools')}
+        {item('community', '커뮤니티', section === 'community')}
       </nav>
       <div className="header-right">
         {inArtifact() && <a className="nav-chat" href={CHAT_URL} target="_blank" rel="noopener noreferrer">Chat ↗</a>}
